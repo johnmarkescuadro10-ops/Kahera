@@ -37,6 +37,8 @@ jobs:
           CONCURRENCY: ${{ github.event.inputs.concurrency }}
           SCALE: ${{ github.event.inputs.scale }}
         run: |
+          sed -i 's/01_example/07_kahera/g' remotion.config.ts tsconfig.json || true
+          cat render.command || true
           npx remotion compositions src/index.ts
           COMP_ID=$(npx remotion compositions src/index.ts | grep -E '^[A-Za-z0-9_-]+' | head -n 1 | awk '{print $1}')
           echo "Using composition: $COMP_ID | concurrency=${CONCURRENCY:-4} | scale=${SCALE:-1}"

@@ -1,0 +1,55 @@
+name: Render Kahera Remotion Video (Full HD)
+
+on:
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: "Remotion concurrency (1-4)"
+        required: true
+        default: "4"
+      scale:
+        description: "Render scale (1 = Full HD)"
+        required: true
+        default: "1"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: code/package-lock.json
+
+      - name: Extract kahera_v1_project.zip
+        run: unzip -o kahera_v1_project.zip -d .
+
+      - name: Install dependencies
+        working-directory: code
+        run: npm ci
+
+      - name: Render Remotion video (Full HD)
+        working-directory: code
+        env:
+          CONCURRENCY: ${{ github.event.inputs.concurrency }}
+          SCALE: ${{ github.event.inputs.scale }}
+        run: |
+          npx remotion compositions src/index.ts
+          COMP_ID=$(npx remotion compositions src/index.ts | grep -E '^[A-Za-z0-9_-]+' | head -n 1 | awk '{print $1}')
+          echo "Using composition: $COMP_ID | concurrency=${CONCURRENCY:-4} | scale=${SCALE:-1}"
+          npx remotion render src/index.ts "$COMP_ID" out/kahera-fhd.mp4 \
+            --gl=swangle \
+            --concurrency="${CONCURRENCY:-4}" \
+            --scale="${SCALE:-1}"
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-kahera-fhd
+          path: code/out/kahera-fhd.mp4
+          
